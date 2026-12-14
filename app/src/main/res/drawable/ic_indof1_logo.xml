@@ -1,0 +1,42 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="54dp"
+    android:viewportWidth="180"
+    android:viewportHeight="54">
+    <!-- Three official INDOF1 skewed red speed slashes -->
+    <path
+        android:fillColor="#E10600"
+        android:pathData="M14,13 L21.5,13 L15.5,41 L8,41 Z" />
+    <path
+        android:fillColor="#E10600"
+        android:fillAlpha="0.86"
+        android:pathData="M24.5,16 L31.5,16 L26.2,41 L19.2,41 Z" />
+    <path
+        android:fillColor="#E10600"
+        android:fillAlpha="0.65"
+        android:pathData="M34.5,20 L41,20 L36.5,41 L30,41 Z" />
+    <!-- Sleek F1 red racing accent underline -->
+    <path
+        android:fillColor="#E10600"
+        android:pathData="M48,43 L168,43 L164,46 L46,46 Z" />
+    <!-- Stylized geometric F1 emblem bars on right -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,15 L56,15 L56,37 L50,37 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M61,15 L67,15 L76,29 L76,15 L81.5,15 L81.5,37 L75.8,37 L66.5,23 L66.5,37 L61,37 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M87,15 L98,15 C104.5,15 108.5,19 108.5,26 C108.5,33 104.5,37 98,37 L87,37 Z M92.8,20 L92.8,32 L97.5,32 C101,32 102.8,29.8 102.8,26 C102.8,22.2 101,20 97.5,20 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M123.5,14.5 C130.2,14.5 135,19.3 135,26 C135,32.7 130.2,37.5 123.5,37.5 C116.8,37.5 112,32.7 112,26 C112,19.3 116.8,14.5 123.5,14.5 Z M123.5,19.8 C120,19.8 117.8,22.3 117.8,26 C117.8,29.7 120,32.2 123.5,32.2 C127,32.2 129.2,29.7 129.2,26 C129.2,22.3 127,19.8 123.5,19.8 Z" />
+    <!-- Bold F1 in signature F1 Red -->
+    <path
+        android:fillColor="#E10600"
+        android:pathData="M141,15 L157,15 L155.8,20.2 L146.5,20.2 L145.6,24.2 L154,24.2 L152.9,29 L144.6,29 L142.8,37 L137,37 Z" />
+    <path
+        android:fillColor="#E10600"
+        android:pathData="M161.5,15 L168,15 L163.2,37 L157.4,37 L161.1,20.4 L158.2,21.5 L159.2,16.8 Z" />
+</vector>

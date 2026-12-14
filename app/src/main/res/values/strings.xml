@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">INDOF1</string>
+    <string name="tagline">FEEL EVERY LAP</string>
+    <string name="loading_connecting">Menghubungkan ke server INDOF1…</string>
+    <string name="loading_telemetry">Menyiapkan siaran &amp; live tracking…</string>
+    <string name="offline_badge">TIDAK ADA KONEKSI</string>
+    <string name="offline_title">Kamu Sedang Offline</string>
+    <string name="offline_desc">Koneksi internet terputus. Periksa Wi-Fi atau data seluler kamu, INDOF1 akan otomatis tersambung kembali begitu internet aktif.</string>
+    <string name="btn_retry">Coba Lagi</string>
+    <string name="btn_network_settings">Pengaturan Jaringan</string>
+    <string name="toast_back_exit">Tekan sekali lagi untuk keluar dari INDOF1</string>
+    <string name="toast_reconnected">Koneksi internet tersambung kembali</string>
+</resources>

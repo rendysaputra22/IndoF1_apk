@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/indof1_bg">
+
+    <!-- Primary WebView Content -->
+    <FrameLayout
+        android:id="@+id/webContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fitsSystemWindows="true">
+
+        <WebView
+            android:id="@+id/webView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/indof1_bg"
+            android:overScrollMode="never" />
+
+        <ProgressBar
+            android:id="@+id/topProgressBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_gravity="top"
+            android:max="100"
+            android:progressDrawable="@android:drawable/progress_horizontal"
+            android:progressTint="@color/indof1_red"
+            android:progressBackgroundTint="#22FFFFFF"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Animated INDOF1 Splash & Loading Screen -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/loadingOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/indof1_bg"
+        android:clickable="true"
+        android:focusable="true">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_loading_glow" />
+
+        <LinearLayout
+            android:id="@+id/loadingCenterGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="28dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <!-- Official INDOF1 Logo -->
+            <ImageView
+                android:id="@+id/loadingLogo"
+                android:layout_width="216dp"
+                android:layout_height="66dp"
+                android:contentDescription="@string/app_name"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_indof1_logo" />
+
+            <TextView
+                android:id="@+id/loadingTagline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.24"
+                android:text="@string/tagline"
+                android:textColor="@color/indof1_text_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <!-- F1 5-Light Start Sequence Animation -->
+            <LinearLayout
+                android:id="@+id/startLightsRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/startLight1"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginHorizontal="6dp"
+                    android:background="@drawable/bg_start_light_off" />
+
+                <View
+                    android:id="@+id/startLight2"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginHorizontal="6dp"
+                    android:background="@drawable/bg_start_light_off" />
+
+                <View
+                    android:id="@+id/startLight3"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginHorizontal="6dp"
+                    android:background="@drawable/bg_start_light_off" />
+
+                <View
+                    android:id="@+id/startLight4"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginHorizontal="6dp"
+                    android:background="@drawable/bg_start_light_off" />
+
+                <View
+                    android:id="@+id/startLight5"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginHorizontal="6dp"
+                    android:background="@drawable/bg_start_light_off" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/loadingBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="180dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="20dp"
+                android:max="100"
+                android:progress="12"
+                android:progressBackgroundTint="#222633"
+                android:progressTint="@color/indof1_red" />
+
+            <TextView
+                android:id="@+id/loadingStatusText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/loading_connecting"
+                android:textColor="@color/indof1_text_muted"
+                android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="28dp"
+            android:fontFamily="monospace"
+            android:text="indof1.my.id"
+            android:textColor="#55607A"
+            android:textSize="11sp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Real-Time No Internet / Offline Detection UI -->
+    <FrameLayout
+        android:id="@+id/offlineOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#F2090A0D"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_offline_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingVertical="30dp">
+
+            <ImageView
+                android:layout_width="136dp"
+                android:layout_height="40dp"
+                android:contentDescription="@string/app_name"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_indof1_logo" />
+
+            <FrameLayout
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:layout_marginTop="22dp"
+                android:background="@drawable/bg_offline_icon_ring">
+
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/offline_badge"
+                    android:src="@drawable/ic_offline_signal" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_pill_offline"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.1"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
+                android:text="@string/offline_badge"
+                android:textColor="@color/indof1_red_text"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="@string/offline_title"
+                android:textColor="@color/indof1_white"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:text="@string/offline_desc"
+                android:textColor="@color/indof1_text_muted"
+                android:textSize="13.5sp" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnRetry"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="22dp"
+                android:background="@drawable/bg_btn_primary"
+                android:text="@string/btn_retry"
+                android:textAllCaps="false"
+                android:textColor="@color/indof1_white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnNetworkSettings"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_ghost"
+                android:text="@string/btn_network_settings"
+                android:textAllCaps="false"
+                android:textColor="@color/indof1_text_muted"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Fullscreen Video Container (Landscape & Immersive Mode) -->
+    <FrameLayout
+        android:id="@+id/fullscreenContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:visibility="gone" />
+</FrameLayout>

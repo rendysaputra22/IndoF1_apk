@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.INDOF1" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/indof1_bg</item>
+        <item name="android:statusBarColor">@color/indof1_bg</item>
+        <item name="android:navigationBarColor">@color/indof1_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="colorPrimary">@color/indof1_red</item>
+        <item name="colorOnPrimary">@color/indof1_white</item>
+        <item name="colorSurface">@color/indof1_surface</item>
+    </style>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="indof1_bg">#090A0D</color>
+    <color name="indof1_surface">#12141B</color>
+    <color name="indof1_card">#171A23</color>
+    <color name="indof1_border">#262B38</color>
+    <color name="indof1_red">#E10600</color>
+    <color name="indof1_red_glow">#55E10600</color>
+    <color name="indof1_red_soft">#26E10600</color>
+    <color name="indof1_red_text">#FF6B66</color>
+    <color name="indof1_white">#FFFFFF</color>
+    <color name="indof1_text_muted">#9BA3B5</color>
+    <color name="indof1_green">#22C55E</color>
+</resources>
