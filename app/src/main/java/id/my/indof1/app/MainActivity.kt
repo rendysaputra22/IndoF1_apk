@@ -26,6 +26,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -148,8 +149,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Launches Google Sign-In inside Chrome Custom Tabs so Android immediately shows the
-     * user's phone Google Account Picker overlay (1-tap login without retyping password).
+     * Launches Google Sign-In directly in the user's preferred Custom Tabs browser (Chrome first,
+     * falling back to default browser) WITHOUT triggering Android's "Open with" chooser dialog.
      */
     private fun launchGoogleSignInCustomTab(rawUri: Uri) {
         val appUri = rawUri.buildUpon()
@@ -166,6 +167,20 @@ class MainActivity : AppCompatActivity() {
                 .setShowTitle(true)
                 .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
                 .build()
+
+            // Bind directly to user's default browser / Chrome Custom Tabs package so Android never asks!
+            val preferredPackages = listOf(
+                "com.android.chrome",
+                "com.chrome.beta",
+                "com.chrome.dev",
+                "com.sec.android.app.sbrowser",
+                "com.brave.browser",
+                "com.microsoft.emmx"
+            )
+            val customTabsPkg = CustomTabsClient.getPackageName(this, preferredPackages, false)
+            if (!customTabsPkg.isNullOrBlank()) {
+                customTabsIntent.intent.setPackage(customTabsPkg)
+            }
             customTabsIntent.launchUrl(this, appUri)
         } catch (_: Exception) {
             openExternalUri(appUri)
