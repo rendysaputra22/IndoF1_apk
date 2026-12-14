@@ -25,6 +25,8 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -113,14 +115,71 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        if (handleAppAuthCallback(intent)) return
         val deepUrl = resolveLaunchUrl(intent)
         if (deepUrl != BuildConfig.WEB_URL) {
             binding.webView.loadUrl(deepUrl)
         }
     }
 
+    private fun handleAppAuthCallback(intent: Intent?): Boolean {
+        val data = intent?.data ?: return false
+        if (data.scheme != "indof1" || data.host != "auth") return false
+
+        when (data.path) {
+            "/complete" -> {
+                val code = data.getQueryParameter("code")?.trim().orEmpty()
+                if (code.isNotEmpty()) {
+                    val exchangeUrl = "${BuildConfig.WEB_URL}/api/auth/app-exchange?code=${Uri.encode(code)}"
+                    binding.webView.loadUrl(exchangeUrl)
+                    return true
+                }
+            }
+            "/error" -> {
+                val reason = data.getQueryParameter("reason")?.trim().orEmpty()
+                if (reason.isNotEmpty() && reason != "google_cancelled") {
+                    Toast.makeText(this, "Login Google gagal ($reason)", Toast.LENGTH_SHORT).show()
+                }
+                return true
+            }
+        }
+        return false
+    }
+
+    /**
+     * Launches Google Sign-In inside Chrome Custom Tabs so Android immediately shows the
+     * user's phone Google Account Picker overlay (1-tap login without retyping password).
+     */
+    private fun launchGoogleSignInCustomTab(rawUri: Uri) {
+        val appUri = rawUri.buildUpon()
+            .appendQueryParameter("app", "1")
+            .build()
+        try {
+            val darkColors = CustomTabColorSchemeParams.Builder()
+                .setToolbarColor(Color.parseColor("#090A0D"))
+                .setNavigationBarColor(Color.parseColor("#090A0D"))
+                .build()
+            val customTabsIntent = CustomTabsIntent.Builder()
+                .setDefaultColorSchemeParams(darkColors)
+                .setColorScheme(CustomTabsIntent.COLOR_SCHEME_DARK)
+                .setShowTitle(true)
+                .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
+                .build()
+            customTabsIntent.launchUrl(this, appUri)
+        } catch (_: Exception) {
+            openExternalUri(appUri)
+        }
+    }
+
     private fun resolveLaunchUrl(intent: Intent?): String {
         val data = intent?.data
+        if (data != null && data.scheme == "indof1" && data.host == "auth" && data.path == "/complete") {
+            val code = data.getQueryParameter("code")?.trim().orEmpty()
+            if (code.isNotEmpty()) {
+                return "${BuildConfig.WEB_URL}/api/auth/app-exchange?code=${Uri.encode(code)}"
+            }
+        }
         if (data != null && data.scheme == "https" && data.host == "indof1.my.id") {
             return data.toString()
         }
@@ -178,6 +237,16 @@ class MainActivity : AppCompatActivity() {
 
                 if (scheme == "http" || scheme == "https") {
                     val host = (uri.host ?: "").lowercase()
+                    val path = uri.path ?: ""
+
+                    // Intercept Google Sign-In and open in Chrome Custom Tabs (uses phone's Google accounts!)
+                    if ((host == "indof1.my.id" || host.endsWith(".indof1.my.id")) &&
+                        path.startsWith("/api/auth/google/start")
+                    ) {
+                        launchGoogleSignInCustomTab(uri)
+                        return true
+                    }
+
                     val keepInApp = host == "indof1.my.id" ||
                         host.endsWith(".indof1.my.id") ||
                         host.endsWith("google.com") ||

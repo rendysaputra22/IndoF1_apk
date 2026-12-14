@@ -38,6 +38,16 @@
                     android:host="indof1.my.id"
                     android:scheme="https" />
             </intent-filter>
+
+            <!-- Deep-link callback from Chrome Custom Tabs Google Sign-In -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="auth"
+                    android:scheme="indof1" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>
