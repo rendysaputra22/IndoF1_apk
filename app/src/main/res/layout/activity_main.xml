@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/indof1_bg">
+    android:background="@color/indof1_bg_obsidian">
 
     <!-- Primary WebView Content -->
     <FrameLayout
@@ -17,248 +18,414 @@
             android:id="@+id/webView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/indof1_bg"
+            android:background="@color/indof1_bg_obsidian"
             android:overScrollMode="never" />
 
+        <!-- Precision 2dp Route Sweep Progress Bar (mirrors indof1.my.id .route-sweep) -->
         <ProgressBar
             android:id="@+id/topProgressBar"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="3dp"
+            android:layout_height="2dp"
             android:layout_gravity="top"
-            android:max="100"
-            android:progressDrawable="@android:drawable/progress_horizontal"
-            android:progressTint="@color/indof1_red"
-            android:progressBackgroundTint="#22FFFFFF"
+            android:max="1000"
+            android:progressDrawable="@drawable/bg_top_progress"
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Animated INDOF1 Splash & Loading Screen -->
+    <!-- APEX // STREAM Loading Screen (indof1.my.id Theme) -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/loadingOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/indof1_bg"
+        android:background="@color/indof1_bg_obsidian"
         android:clickable="true"
         android:focusable="true">
 
+        <!-- Subtle top hairline rule anchoring the Swiss broadcast frame -->
         <View
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/bg_loading_glow" />
+            android:id="@+id/loadingTopRule"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:background="@color/indof1_border_hairline"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <LinearLayout
             android:id="@+id/loadingCenterGroup"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingHorizontal="28dp"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintBottom_toTopOf="@id/loadingFooterGroup"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0.52"
+            app:layout_constraintWidth_max="340dp">
 
-            <!-- Official INDOF1 Logo -->
-            <ImageView
-                android:id="@+id/loadingLogo"
-                android:layout_width="216dp"
-                android:layout_height="66dp"
-                android:contentDescription="@string/app_name"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_indof1_logo" />
-
-            <TextView
-                android:id="@+id/loadingTagline"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.24"
-                android:text="@string/tagline"
-                android:textColor="@color/indof1_text_muted"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <!-- F1 5-Light Start Sequence Animation -->
+            <!-- Web Header Brand Pillar Lockup (precisely centered, zero font-padding drift) -->
             <LinearLayout
-                android:id="@+id/startLightsRow"
+                android:id="@+id/loadingBrandLockup"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:gravity="center"
+                android:layout_gravity="center_horizontal"
+                android:clipChildren="false"
+                android:contentDescription="@string/cd_brand_logo"
+                android:gravity="center_vertical"
+                android:importantForAccessibility="yes"
                 android:orientation="horizontal">
 
                 <View
-                    android:id="@+id/startLight1"
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:layout_marginHorizontal="6dp"
-                    android:background="@drawable/bg_start_light_off" />
+                    android:id="@+id/loadingBrandPillar"
+                    android:layout_width="8dp"
+                    android:layout_height="28dp"
+                    android:background="@color/indof1_red"
+                    android:importantForAccessibility="no" />
 
-                <View
-                    android:id="@+id/startLight2"
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:layout_marginHorizontal="6dp"
-                    android:background="@drawable/bg_start_light_off" />
+                <LinearLayout
+                    android:id="@+id/loadingBrandTextGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:baselineAligned="true"
+                    android:importantForAccessibility="noHideDescendants"
+                    android:orientation="horizontal"
+                    tools:ignore="SpUsage">
 
-                <View
-                    android:id="@+id/startLight3"
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:layout_marginHorizontal="6dp"
-                    android:background="@drawable/bg_start_light_off" />
+                    <TextView
+                        android:id="@+id/loadingBrandWordmark"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/space_grotesk_bold"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="-0.02"
+                        android:maxLines="1"
+                        android:text="@string/brand_wordmark_full"
+                        android:textColor="@color/indof1_text_primary"
+                        android:textSize="26dp" />
 
-                <View
-                    android:id="@+id/startLight4"
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:layout_marginHorizontal="6dp"
-                    android:background="@drawable/bg_start_light_off" />
+                    <TextView
+                        android:id="@+id/loadingBrandSep"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFamily="@font/ibm_plex_mono_regular"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/brand_sep"
+                        android:textColor="@color/indof1_text_meta"
+                        android:textSize="14dp" />
 
-                <View
-                    android:id="@+id/startLight5"
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:layout_marginHorizontal="6dp"
-                    android:background="@drawable/bg_start_light_off" />
+                    <TextView
+                        android:id="@+id/loadingBrandSub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFamily="@font/ibm_plex_mono_semibold"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.16"
+                        android:maxLines="1"
+                        android:text="@string/brand_sub"
+                        android:textColor="@color/indof1_text_secondary"
+                        android:textSize="12dp" />
+                </LinearLayout>
             </LinearLayout>
 
-            <ProgressBar
-                android:id="@+id/loadingBar"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="180dp"
-                android:layout_height="4dp"
-                android:layout_marginTop="20dp"
-                android:max="100"
-                android:progress="12"
-                android:progressBackgroundTint="#222633"
-                android:progressTint="@color/indof1_red" />
-
-            <TextView
-                android:id="@+id/loadingStatusText"
-                android:layout_width="wrap_content"
+            <!-- Precision Progress Track & Telemetry Status -->
+            <LinearLayout
+                android:id="@+id/loadingProgressBlock"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/loading_connecting"
-                android:textColor="@color/indof1_text_muted"
-                android:textSize="12.5sp" />
+                android:layout_marginTop="28dp"
+                android:orientation="vertical">
+
+                <ProgressBar
+                    android:id="@+id/loadingBar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="2dp"
+                    android:max="1000"
+                    android:progress="0"
+                    android:progressDrawable="@drawable/bg_loading_progress" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/loadingStatusText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:accessibilityLiveRegion="polite"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/plus_jakarta_sans_regular"
+                        android:maxLines="2"
+                        android:text="@string/loading_connecting"
+                        android:textColor="@color/indof1_text_secondary"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/loadingPercentText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:fontFamily="@font/ibm_plex_mono_semibold"
+                        android:fontFeatureSettings="tnum"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="0%"
+                        android:textColor="@color/indof1_text_primary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Fallback Reload Action if connection is slow (>12s) -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnLoadingRetry"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginTop="22dp"
+                android:background="@drawable/bg_btn_ghost"
+                android:fontFamily="@font/plus_jakarta_sans_semibold"
+                android:minWidth="148dp"
+                android:paddingHorizontal="20dp"
+                android:text="@string/btn_reload"
+                android:textAllCaps="false"
+                android:textColor="@color/indof1_text_primary"
+                android:textSize="13.5sp"
+                android:visibility="gone" />
         </LinearLayout>
 
-        <TextView
+        <!-- Clean WCAG AA Domain Footer Anchor -->
+        <LinearLayout
+            android:id="@+id/loadingFooterGroup"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="28dp"
-            android:fontFamily="monospace"
-            android:text="indof1.my.id"
-            android:textColor="#55607A"
-            android:textSize="11sp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintStart_toStartOf="parent">
+
+            <TextView
+                android:id="@+id/loadingDomainText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/ibm_plex_mono_regular"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.08"
+                android:text="@string/brand_domain"
+                android:textColor="@color/indof1_text_meta"
+                android:textSize="11sp" />
+        </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Real-Time No Internet / Offline Detection UI -->
+    <!-- Real-Time No Internet / Offline Detection UI (Scrollable & Safe-Area Aware) -->
     <FrameLayout
         android:id="@+id/offlineOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#F2090A0D"
+        android:background="@color/indof1_bg_overlay"
         android:clickable="true"
         android:focusable="true"
-        android:padding="24dp"
         android:visibility="gone">
 
-        <LinearLayout
+        <ScrollView
+            android:id="@+id/offlineScroll"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_offline_card"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingVertical="30dp">
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="ifContentScrolls"
+            android:padding="24dp">
 
-            <ImageView
-                android:layout_width="136dp"
-                android:layout_height="40dp"
-                android:contentDescription="@string/app_name"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_indof1_logo" />
-
-            <FrameLayout
-                android:layout_width="76dp"
-                android:layout_height="76dp"
-                android:layout_marginTop="22dp"
-                android:background="@drawable/bg_offline_icon_ring">
-
-                <ImageView
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/offline_badge"
-                    android:src="@drawable/ic_offline_signal" />
-            </FrameLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_pill_offline"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.1"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp"
-                android:text="@string/offline_badge"
-                android:textColor="@color/indof1_red_text"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:text="@string/offline_title"
-                android:textColor="@color/indof1_white"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:lineSpacingExtra="3dp"
-                android:text="@string/offline_desc"
-                android:textColor="@color/indof1_text_muted"
-                android:textSize="13.5sp" />
+                android:layout_height="wrap_content">
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnRetry"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="22dp"
-                android:background="@drawable/bg_btn_primary"
-                android:text="@string/btn_retry"
-                android:textAllCaps="false"
-                android:textColor="@color/indof1_white"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                <LinearLayout
+                    android:id="@+id/offlineCard"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_offline_card"
+                    android:orientation="vertical"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintWidth_max="420dp">
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnNetworkSettings"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_btn_ghost"
-                android:text="@string/btn_network_settings"
-                android:textAllCaps="false"
-                android:textColor="@color/indof1_text_muted"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                    <!-- 2dp Live Red Top Bar (mirrors indof1.my.id next-race-card top accent) -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="2dp"
+                        android:background="@color/indof1_red" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="22dp"
+                        android:paddingTop="20dp"
+                        android:paddingBottom="24dp">
+
+                        <!-- Top Header Row: Compact Web Brand Pillar + Sharp Status Tag -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:id="@+id/offlineBrandLockup"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:contentDescription="@string/cd_brand_logo"
+                                android:gravity="center_vertical"
+                                android:importantForAccessibility="yes"
+                                android:orientation="horizontal">
+
+                                <View
+                                    android:layout_width="6dp"
+                                    android:layout_height="20dp"
+                                    android:background="@color/indof1_red"
+                                    android:importantForAccessibility="no" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:baselineAligned="true"
+                                    android:importantForAccessibility="noHideDescendants"
+                                    android:orientation="horizontal"
+                                    tools:ignore="SpUsage">
+
+                                    <TextView
+                                        android:id="@+id/offlineBrandWordmark"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/space_grotesk_bold"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="-0.02"
+                                        android:maxLines="1"
+                                        android:text="@string/brand_wordmark_full"
+                                        android:textColor="@color/indof1_text_primary"
+                                        android:textSize="18dp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="6dp"
+                                        android:fontFamily="@font/ibm_plex_mono_regular"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="1"
+                                        android:text="@string/brand_sep"
+                                        android:textColor="@color/indof1_text_meta"
+                                        android:textSize="11dp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="6dp"
+                                        android:fontFamily="@font/ibm_plex_mono_semibold"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.14"
+                                        android:maxLines="1"
+                                        android:text="@string/brand_sub"
+                                        android:textColor="@color/indof1_text_secondary"
+                                        android:textSize="10.5dp" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/offlineStatusTag"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:background="@drawable/bg_status_tag"
+                                android:fontFamily="@font/ibm_plex_mono_semibold"
+                                android:includeFontPadding="false"
+                                android:letterSpacing="0.12"
+                                android:paddingHorizontal="9dp"
+                                android:paddingVertical="5dp"
+                                android:text="@string/offline_badge"
+                                android:textColor="@color/indof1_text_secondary"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+
+                        <!-- Hairline Divider -->
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="16dp"
+                            android:background="@color/indof1_border_hairline" />
+
+                        <!-- Crisp Signal Icon (no decorative red ring) -->
+                        <ImageView
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginTop="20dp"
+                            android:contentDescription="@string/cd_offline_icon"
+                            android:src="@drawable/ic_offline_signal" />
+
+                        <TextView
+                            android:id="@+id/offlineTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:fontFamily="@font/space_grotesk_bold"
+                            android:letterSpacing="-0.01"
+                            android:text="@string/offline_title"
+                            android:textColor="@color/indof1_text_primary"
+                            android:textSize="21sp" />
+
+                        <TextView
+                            android:id="@+id/offlineDesc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:fontFamily="@font/plus_jakarta_sans_regular"
+                            android:lineSpacingExtra="4dp"
+                            android:text="@string/offline_desc"
+                            android:textColor="@color/indof1_text_secondary"
+                            android:textSize="13.5sp" />
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnRetry"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="24dp"
+                            android:background="@drawable/bg_btn_primary"
+                            android:fontFamily="@font/plus_jakarta_sans_bold"
+                            android:text="@string/btn_retry"
+                            android:textAllCaps="false"
+                            android:textColor="@color/indof1_white"
+                            android:textSize="14sp" />
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnNetworkSettings"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_btn_ghost"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
+                            android:text="@string/btn_network_settings"
+                            android:textAllCaps="false"
+                            android:textColor="@color/indof1_text_primary"
+                            android:textSize="13.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </ScrollView>
     </FrameLayout>
 
     <!-- Fullscreen Video Container (Landscape & Immersive Mode) -->
@@ -266,6 +433,6 @@
         android:id="@+id/fullscreenContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#000000"
+        android:background="@color/indof1_black"
         android:visibility="gone" />
 </FrameLayout>

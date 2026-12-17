@@ -1,14 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="indof1_bg">#090A0D</color>
-    <color name="indof1_surface">#12141B</color>
-    <color name="indof1_card">#171A23</color>
-    <color name="indof1_border">#262B38</color>
-    <color name="indof1_red">#E10600</color>
-    <color name="indof1_red_glow">#55E10600</color>
-    <color name="indof1_red_soft">#26E10600</color>
-    <color name="indof1_red_text">#FF6B66</color>
+    <!-- APEX // STREAM Core Surface Tokens (indof1.my.id) -->
+    <color name="indof1_bg_obsidian">#050506</color>
+    <color name="indof1_bg_overlay">#F5050506</color>
+    <color name="indof1_surface_titanium">#0C0D10</color>
+    <color name="indof1_surface_ash">#15171C</color>
+    <color name="indof1_surface_ash_pressed">#1E2128</color>
+
+    <!-- Hairline & Control Borders -->
+    <color name="indof1_border_hairline">#1AFFFFFF</color>
+    <color name="indof1_border_control">#38FFFFFF</color>
+    <color name="indof1_border_active">#59FFFFFF</color>
+
+    <!-- Zinc Typography Tokens (WCAG AA verified on #050506 & #0C0D10) -->
+    <color name="indof1_text_primary">#F4F4F5</color>
+    <color name="indof1_text_secondary">#A1A1AA</color>
+    <color name="indof1_text_meta">#8E8E98</color>
     <color name="indof1_white">#FFFFFF</color>
-    <color name="indof1_text_muted">#9BA3B5</color>
+
+    <!-- Single Deliberate Accent + Semantic Telemetry -->
+    <color name="indof1_red">#E10600</color>
+    <color name="indof1_red_pressed">#C40500</color>
     <color name="indof1_green">#22C55E</color>
+    <color name="indof1_yellow">#EAB308</color>
+
+    <!-- Ripple Tokens -->
+    <color name="indof1_ripple_light">#33FFFFFF</color>
+    <color name="indof1_ripple_subtle">#1FFFFFFF</color>
+    <color name="indof1_black">#000000</color>
 </resources>

@@ -1,18 +1,28 @@
 package id.my.indof1.app
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -21,13 +31,17 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -39,11 +53,22 @@ class MainActivity : AppCompatActivity() {
     private lateinit var networkMonitor: NetworkMonitor
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var startLightsStep = 0
-    private var startLightsRunning = false
+    // Matches indof1.my.id CSS token: --ease: cubic-bezier(0.16, 1, 0.3, 1)
+    private val broadcastEase = PathInterpolator(0.16f, 1f, 0.3f, 1f)
+
+    private var entranceAnimator: AnimatorSet? = null
+    private var exitAnimator: AnimatorSet? = null
+    private var loadingProgressAnimator: ValueAnimator? = null
+    private var topProgressAnimator: ValueAnimator? = null
+
     private var initialLoadCompleted = false
+    private var isDismissingLoading = false
     private var hadLoadError = false
     private var lastBackPressMs = 0L
+    private var loadingShownAtMs = 0L
+    private var targetLoadingScaled = 0
+    @StringRes
+    private var currentLoadingStatusRes = R.string.loading_connecting
 
     // Fullscreen video state
     private var customView: View? = null
@@ -59,32 +84,30 @@ class MainActivity : AppCompatActivity() {
             callback.onReceiveValue(uris)
         }
 
-    private val startLightsRunnable = object : Runnable {
-        override fun run() {
-            if (!startLightsRunning) return
-            val lights = listOf(
-                binding.startLight1,
-                binding.startLight2,
-                binding.startLight3,
-                binding.startLight4,
-                binding.startLight5
-            )
-            val activeCount = startLightsStep % 6
-            lights.forEachIndexed { idx, view ->
-                val isOn = idx < activeCount
-                view.setBackgroundResource(
-                    if (isOn) R.drawable.bg_start_light_on else R.drawable.bg_start_light_off
-                )
-                view.animate()
-                    .scaleX(if (isOn) 1.15f else 1.0f)
-                    .scaleY(if (isOn) 1.15f else 1.0f)
-                    .setDuration(180L)
-                    .start()
+    private val slowLoadingRunnable = Runnable {
+        if (!initialLoadCompleted && !isDismissingLoading && binding.loadingOverlay.visibility == View.VISIBLE) {
+            updateLoadingStatusText(R.string.loading_slow)
+            if (binding.btnLoadingRetry.visibility != View.VISIBLE) {
+                binding.btnLoadingRetry.visibility = View.VISIBLE
+                if (areAnimationsEnabled()) {
+                    binding.btnLoadingRetry.alpha = 0f
+                    binding.btnLoadingRetry.translationY = dpToPx(6f)
+                    binding.btnLoadingRetry.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setDuration(260L)
+                        .setInterpolator(broadcastEase)
+                        .start()
+                } else {
+                    binding.btnLoadingRetry.alpha = 1f
+                    binding.btnLoadingRetry.translationY = 0f
+                }
             }
-            startLightsStep += 1
-            val nextDelay = if (activeCount == 5) 480L else 260L
-            mainHandler.postDelayed(this, nextDelay)
         }
+    }
+
+    private val dismissLoadingRunnable = Runnable {
+        runLoadingExitChoreography()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,9 +116,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
+        setupBrandWordmarks()
+        setupWindowInsets()
         setupCookies()
         setupWebView()
-        setupOfflineButtons()
+        setupActionButtons()
         setupBackNavigation()
         startLoadingAnimation()
 
@@ -111,6 +136,53 @@ class MainActivity : AppCompatActivity() {
             hadLoadError = true
             showOfflineUi(true)
             hideLoadingOverlayImmediate()
+        }
+    }
+
+    private fun setupBrandWordmarks() {
+        applyBrandSpan(binding.loadingBrandWordmark)
+        applyBrandSpan(binding.offlineBrandWordmark)
+    }
+
+    private fun applyBrandSpan(target: TextView) {
+        val prefix = getString(R.string.brand_wordmark_prefix)
+        val accent = getString(R.string.brand_wordmark_accent)
+        val full = prefix + accent
+        val span = SpannableString(full)
+        val primaryColor = ContextCompat.getColor(this, R.color.indof1_text_primary)
+        val accentColor = ContextCompat.getColor(this, R.color.indof1_red)
+        span.setSpan(
+            ForegroundColorSpan(primaryColor),
+            0,
+            prefix.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        span.setSpan(
+            ForegroundColorSpan(accentColor),
+            prefix.length,
+            full.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        target.text = span
+    }
+
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.loadingOverlay) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
+        val baseOfflinePad = dpToPx(24f).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(binding.offlineScroll) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(
+                baseOfflinePad + bars.left,
+                baseOfflinePad + bars.top,
+                baseOfflinePad + bars.right,
+                baseOfflinePad + bars.bottom
+            )
+            insets
         }
     }
 
@@ -150,16 +222,17 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Launches Google Sign-In directly in the user's preferred Custom Tabs browser (Chrome first,
-     * falling back to default browser) WITHOUT triggering Android's "Open with" chooser dialog.
+     * falling back to default browser) without triggering Android's chooser dialog.
      */
     private fun launchGoogleSignInCustomTab(rawUri: Uri) {
         val appUri = rawUri.buildUpon()
             .appendQueryParameter("app", "1")
             .build()
         try {
+            val obsidian = ContextCompat.getColor(this, R.color.indof1_bg_obsidian)
             val darkColors = CustomTabColorSchemeParams.Builder()
-                .setToolbarColor(Color.parseColor("#090A0D"))
-                .setNavigationBarColor(Color.parseColor("#090A0D"))
+                .setToolbarColor(obsidian)
+                .setNavigationBarColor(obsidian)
                 .build()
             val customTabsIntent = CustomTabsIntent.Builder()
                 .setDefaultColorSchemeParams(darkColors)
@@ -168,7 +241,6 @@ class MainActivity : AppCompatActivity() {
                 .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
                 .build()
 
-            // Bind directly to user's default browser / Chrome Custom Tabs package so Android never asks!
             val preferredPackages = listOf(
                 "com.android.chrome",
                 "com.chrome.beta",
@@ -222,7 +294,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
         val webView = binding.webView
-        webView.setBackgroundColor(Color.parseColor("#090A0D"))
+        webView.setBackgroundColor(ContextCompat.getColor(this, R.color.indof1_bg_obsidian))
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
 
         webView.settings.apply {
@@ -240,7 +312,6 @@ class MainActivity : AppCompatActivity() {
             javaScriptCanOpenWindowsAutomatically = true
             setSupportMultipleWindows(false)
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            // Remove "; wv" token so Google OAuth sign-in is accepted cleanly inside WebView
             val cleanUa = userAgentString.replace("; wv", "").replace("Version/4.0 ", "")
             userAgentString = "$cleanUa INDOF1App/${BuildConfig.VERSION_NAME}"
         }
@@ -254,7 +325,6 @@ class MainActivity : AppCompatActivity() {
                     val host = (uri.host ?: "").lowercase()
                     val path = uri.path ?: ""
 
-                    // Intercept Google Sign-In and open in Chrome Custom Tabs (uses phone's Google accounts!)
                     if ((host == "indof1.my.id" || host.endsWith(".indof1.my.id")) &&
                         path.startsWith("/api/auth/google/start")
                     ) {
@@ -272,12 +342,10 @@ class MainActivity : AppCompatActivity() {
                     if (keepInApp) {
                         return false
                     }
-                    // Open external social/partner links in device browser
                     openExternalUri(uri)
                     return true
                 }
 
-                // Handle mailto:, tel:, whatsapp:, intent:, etc.
                 openExternalUri(uri)
                 return true
             }
@@ -286,20 +354,18 @@ class MainActivity : AppCompatActivity() {
                 super.onPageStarted(view, url, favicon)
                 hadLoadError = false
                 if (initialLoadCompleted) {
-                    binding.topProgressBar.visibility = View.VISIBLE
-                    binding.topProgressBar.progress = 15
+                    showTopProgress(15)
                 }
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
                 persistCookies()
-                binding.topProgressBar.visibility = View.GONE
+                hideTopProgress()
                 if (!hadLoadError && networkMonitor.isCurrentlyOnline()) {
                     showOfflineUi(false)
                     if (!initialLoadCompleted) {
-                        initialLoadCompleted = true
-                        fadeOutLoadingOverlay()
+                        completeInitialLoadAndDismiss()
                     }
                 }
             }
@@ -319,7 +385,7 @@ class MainActivity : AppCompatActivity() {
                     !networkMonitor.isCurrentlyOnline()
                 if (isNetworkFailure) {
                     hadLoadError = true
-                    binding.topProgressBar.visibility = View.GONE
+                    hideTopProgress(immediate = true)
                     hideLoadingOverlayImmediate()
                     showOfflineUi(true)
                 }
@@ -329,22 +395,22 @@ class MainActivity : AppCompatActivity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
                 if (!initialLoadCompleted) {
-                    binding.loadingBar.progress = newProgress.coerceAtLeast(12)
-                    binding.loadingStatusText.text = if (newProgress < 55) {
-                        getString(R.string.loading_connecting)
-                    } else {
-                        getString(R.string.loading_telemetry)
+                    val effective = newProgress.coerceIn(18, 100)
+                    animateLoadingProgress(effective)
+                    val statusRes = when {
+                        effective < 35 -> R.string.loading_connecting
+                        effective < 80 -> R.string.loading_interface
+                        else -> R.string.loading_telemetry
                     }
-                    if (newProgress >= 92 && !hadLoadError && networkMonitor.isCurrentlyOnline()) {
-                        initialLoadCompleted = true
-                        fadeOutLoadingOverlay()
+                    updateLoadingStatusText(statusRes)
+                    if (newProgress >= 96 && !hadLoadError && networkMonitor.isCurrentlyOnline()) {
+                        completeInitialLoadAndDismiss()
                     }
                 } else {
                     if (newProgress in 1..99) {
-                        binding.topProgressBar.visibility = View.VISIBLE
-                        binding.topProgressBar.progress = newProgress
+                        showTopProgress(newProgress)
                     } else {
-                        binding.topProgressBar.visibility = View.GONE
+                        hideTopProgress()
                     }
                 }
             }
@@ -400,24 +466,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupOfflineButtons() {
+    private fun setupActionButtons() {
         binding.btnRetry.setOnClickListener {
             if (!networkMonitor.isCurrentlyOnline()) {
-                Toast.makeText(this, R.string.offline_badge, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.toast_still_offline, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             showOfflineUi(false)
             if (!initialLoadCompleted) {
-                binding.loadingOverlay.alpha = 1f
                 binding.loadingOverlay.visibility = View.VISIBLE
                 startLoadingAnimation()
             }
-            val current = binding.webView.url
-            if (current.isNullOrBlank() || current == "about:blank") {
-                binding.webView.loadUrl(BuildConfig.WEB_URL)
-            } else {
-                binding.webView.reload()
+            reloadOrLoadHome()
+        }
+
+        binding.btnLoadingRetry.setOnClickListener {
+            if (!networkMonitor.isCurrentlyOnline()) {
+                hideLoadingOverlayImmediate()
+                showOfflineUi(true)
+                return@setOnClickListener
             }
+            hadLoadError = false
+            startLoadingAnimation()
+            reloadOrLoadHome()
         }
 
         binding.btnNetworkSettings.setOnClickListener {
@@ -429,6 +500,15 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {
                 }
             }
+        }
+    }
+
+    private fun reloadOrLoadHome() {
+        val current = binding.webView.url
+        if (current.isNullOrBlank() || current == "about:blank") {
+            binding.webView.loadUrl(BuildConfig.WEB_URL)
+        } else {
+            binding.webView.reload()
         }
     }
 
@@ -444,7 +524,6 @@ class MainActivity : AppCompatActivity() {
                 if (hadLoadError || current.isNullOrBlank() || current == "about:blank") {
                     hadLoadError = false
                     if (!initialLoadCompleted) {
-                        binding.loadingOverlay.alpha = 1f
                         binding.loadingOverlay.visibility = View.VISIBLE
                         startLoadingAnimation()
                     }
@@ -461,59 +540,402 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showOfflineUi(show: Boolean) {
+        val animated = areAnimationsEnabled()
         if (show) {
             if (binding.offlineOverlay.visibility != View.VISIBLE) {
-                binding.offlineOverlay.alpha = 0f
+                binding.offlineOverlay.animate().cancel()
+                binding.offlineCard.animate().cancel()
                 binding.offlineOverlay.visibility = View.VISIBLE
-                binding.offlineOverlay.animate().alpha(1f).setDuration(220L).start()
+                if (animated) {
+                    binding.offlineOverlay.alpha = 0f
+                    binding.offlineCard.alpha = 0f
+                    binding.offlineCard.translationY = dpToPx(12f)
+                    binding.offlineOverlay.animate()
+                        .alpha(1f)
+                        .setDuration(220L)
+                        .setInterpolator(broadcastEase)
+                        .start()
+                    binding.offlineCard.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setDuration(280L)
+                        .setInterpolator(broadcastEase)
+                        .start()
+                } else {
+                    binding.offlineOverlay.alpha = 1f
+                    binding.offlineCard.alpha = 1f
+                    binding.offlineCard.translationY = 0f
+                }
             }
         } else {
             if (binding.offlineOverlay.visibility == View.VISIBLE) {
-                binding.offlineOverlay.animate()
-                    .alpha(0f)
-                    .setDuration(200L)
-                    .withEndAction { binding.offlineOverlay.visibility = View.GONE }
-                    .start()
+                binding.offlineOverlay.animate().cancel()
+                binding.offlineCard.animate().cancel()
+                if (animated) {
+                    binding.offlineOverlay.animate()
+                        .alpha(0f)
+                        .setDuration(180L)
+                        .setInterpolator(broadcastEase)
+                        .withEndAction {
+                            binding.offlineOverlay.visibility = View.GONE
+                            binding.offlineCard.translationY = 0f
+                            binding.offlineCard.alpha = 1f
+                        }
+                        .start()
+                } else {
+                    binding.offlineOverlay.visibility = View.GONE
+                    binding.offlineOverlay.alpha = 1f
+                    binding.offlineCard.translationY = 0f
+                    binding.offlineCard.alpha = 1f
+                }
             }
         }
     }
 
     private fun startLoadingAnimation() {
-        startLightsRunning = true
-        startLightsStep = 1
-        mainHandler.removeCallbacks(startLightsRunnable)
-        mainHandler.post(startLightsRunnable)
-        // Subtle entrance scale on INDOF1 logo
-        binding.loadingLogo.alpha = 0f
-        binding.loadingLogo.scaleX = 0.92f
-        binding.loadingLogo.scaleY = 0.92f
-        binding.loadingLogo.animate()
-            .alpha(1f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(380L)
+        stopLoadingAnimation()
+        isDismissingLoading = false
+        loadingShownAtMs = SystemClock.elapsedRealtime()
+        targetLoadingScaled = 0
+        currentLoadingStatusRes = R.string.loading_connecting
+
+        binding.loadingOverlay.visibility = View.VISIBLE
+        binding.loadingOverlay.alpha = 1f
+        binding.loadingCenterGroup.alpha = 1f
+        binding.loadingCenterGroup.translationY = 0f
+        binding.btnLoadingRetry.visibility = View.GONE
+        binding.btnLoadingRetry.alpha = 1f
+        binding.btnLoadingRetry.translationY = 0f
+        binding.loadingStatusText.alpha = 1f
+        binding.loadingStatusText.setText(R.string.loading_connecting)
+        binding.loadingBar.progress = 0
+        binding.loadingPercentText.text = getString(R.string.loading_percent_fmt, 0)
+
+        mainHandler.postDelayed(slowLoadingRunnable, SLOW_LOADING_TIMEOUT_MS)
+
+        if (!areAnimationsEnabled()) {
+            resetLoadingViewTransforms()
+            setLoadingProgressImmediate(180)
+            return
+        }
+
+        // Choreographed Swiss Broadcast entrance:
+        // 1) Red brand pillar rises smoothly from its bottom pivot
+        // 2) INDOF1 // STREAM text emerges horizontally to exact translationX = 0f (zero alignment drift)
+        // 3) Precision 2dp progress track and domain anchor glide cleanly into place
+        val pillar = binding.loadingBrandPillar
+        val textGroup = binding.loadingBrandTextGroup
+        val progressBlock = binding.loadingProgressBlock
+        val footerGroup = binding.loadingFooterGroup
+
+        pillar.pivotX = dpToPx(4f)
+        pillar.pivotY = dpToPx(28f)
+        pillar.scaleY = 0f
+        pillar.alpha = 0f
+
+        textGroup.alpha = 0f
+        textGroup.translationX = -dpToPx(10f)
+
+        progressBlock.alpha = 0f
+        progressBlock.translationY = dpToPx(6f)
+
+        footerGroup.alpha = 0f
+        footerGroup.translationY = dpToPx(4f)
+
+        val pillarScale = ObjectAnimator.ofFloat(pillar, View.SCALE_Y, 0f, 1f).apply {
+            duration = 320L
+            interpolator = broadcastEase
+        }
+        val pillarAlpha = ObjectAnimator.ofFloat(pillar, View.ALPHA, 0f, 1f).apply {
+            duration = 240L
+            interpolator = broadcastEase
+        }
+
+        val textSlide = ObjectAnimator.ofFloat(textGroup, View.TRANSLATION_X, -dpToPx(10f), 0f).apply {
+            startDelay = 80L
+            duration = 360L
+            interpolator = broadcastEase
+        }
+        val textAlpha = ObjectAnimator.ofFloat(textGroup, View.ALPHA, 0f, 1f).apply {
+            startDelay = 80L
+            duration = 300L
+            interpolator = broadcastEase
+        }
+
+        val progressSlide = ObjectAnimator.ofFloat(progressBlock, View.TRANSLATION_Y, dpToPx(6f), 0f).apply {
+            startDelay = 160L
+            duration = 340L
+            interpolator = broadcastEase
+        }
+        val progressAlpha = ObjectAnimator.ofFloat(progressBlock, View.ALPHA, 0f, 1f).apply {
+            startDelay = 160L
+            duration = 300L
+            interpolator = broadcastEase
+        }
+
+        val footerSlide = ObjectAnimator.ofFloat(footerGroup, View.TRANSLATION_Y, dpToPx(4f), 0f).apply {
+            startDelay = 200L
+            duration = 320L
+            interpolator = broadcastEase
+        }
+        val footerAlpha = ObjectAnimator.ofFloat(footerGroup, View.ALPHA, 0f, 1f).apply {
+            startDelay = 200L
+            duration = 280L
+            interpolator = broadcastEase
+        }
+
+        entranceAnimator = AnimatorSet().apply {
+            playTogether(
+                pillarScale,
+                pillarAlpha,
+                textSlide,
+                textAlpha,
+                progressSlide,
+                progressAlpha,
+                footerSlide,
+                footerAlpha
+            )
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    resetLoadingViewTransforms()
+                }
+            })
+            start()
+        }
+
+        animateLoadingProgress(18, durationMs = 560L)
+    }
+
+    private fun resetLoadingViewTransforms() {
+        binding.loadingBrandPillar.scaleY = 1f
+        binding.loadingBrandPillar.alpha = 1f
+        binding.loadingBrandTextGroup.translationX = 0f
+        binding.loadingBrandTextGroup.alpha = 1f
+        binding.loadingProgressBlock.translationY = 0f
+        binding.loadingProgressBlock.alpha = 1f
+        binding.loadingFooterGroup.translationY = 0f
+        binding.loadingFooterGroup.alpha = 1f
+    }
+
+    private fun setLoadingProgressImmediate(scaledValue: Int) {
+        val clamped = scaledValue.coerceIn(0, PROGRESS_MAX)
+        targetLoadingScaled = clamped
+        binding.loadingBar.progress = clamped
+        binding.loadingPercentText.text = getString(R.string.loading_percent_fmt, clamped / 10)
+    }
+
+    private fun animateLoadingProgress(targetPercent: Int, durationMs: Long = 280L) {
+        val clampedScaled = targetPercent.coerceIn(0, 100) * 10
+        if (clampedScaled <= targetLoadingScaled) return
+        targetLoadingScaled = clampedScaled
+
+        loadingProgressAnimator?.cancel()
+        if (!areAnimationsEnabled()) {
+            setLoadingProgressImmediate(clampedScaled)
+            return
+        }
+
+        val startVal = binding.loadingBar.progress
+        loadingProgressAnimator = ValueAnimator.ofInt(startVal, clampedScaled).apply {
+            duration = durationMs
+            interpolator = broadcastEase
+            addUpdateListener { anim ->
+                val value = anim.animatedValue as Int
+                binding.loadingBar.progress = value
+                binding.loadingPercentText.text = getString(R.string.loading_percent_fmt, value / 10)
+            }
+            start()
+        }
+    }
+
+    private fun updateLoadingStatusText(@StringRes nextRes: Int) {
+        if (currentLoadingStatusRes == nextRes) return
+        currentLoadingStatusRes = nextRes
+        val statusView = binding.loadingStatusText
+        statusView.animate().cancel()
+        if (!areAnimationsEnabled()) {
+            statusView.alpha = 1f
+            statusView.setText(nextRes)
+            return
+        }
+        statusView.animate()
+            .alpha(0.25f)
+            .setDuration(90L)
+            .withEndAction {
+                statusView.setText(nextRes)
+                statusView.animate()
+                    .alpha(1f)
+                    .setDuration(150L)
+                    .setInterpolator(broadcastEase)
+                    .start()
+            }
             .start()
+    }
+
+    private fun completeInitialLoadAndDismiss() {
+        if (isDismissingLoading) return
+        initialLoadCompleted = true
+        isDismissingLoading = true
+        mainHandler.removeCallbacks(slowLoadingRunnable)
+
+        binding.btnLoadingRetry.visibility = View.GONE
+        updateLoadingStatusText(R.string.loading_ready)
+        animateLoadingProgress(100, durationMs = 200L)
+
+        if (!areAnimationsEnabled()) {
+            hideLoadingOverlayImmediate()
+            return
+        }
+
+        val elapsed = SystemClock.elapsedRealtime() - loadingShownAtMs
+        val minRemaining = (MIN_SPLASH_DISPLAY_MS - elapsed).coerceAtLeast(0L)
+        val exitDelay = maxOf(200L, minRemaining)
+        mainHandler.removeCallbacks(dismissLoadingRunnable)
+        mainHandler.postDelayed(dismissLoadingRunnable, exitDelay)
+    }
+
+    private fun runLoadingExitChoreography() {
+        if (binding.loadingOverlay.visibility != View.VISIBLE) return
+        stopLoadingAnimation()
+
+        val centerLift = ObjectAnimator.ofFloat(
+            binding.loadingCenterGroup,
+            View.TRANSLATION_Y,
+            0f,
+            -dpToPx(10f)
+        ).apply {
+            duration = 280L
+            interpolator = broadcastEase
+        }
+        val centerFade = ObjectAnimator.ofFloat(binding.loadingCenterGroup, View.ALPHA, 1f, 0f).apply {
+            duration = 240L
+            interpolator = broadcastEase
+        }
+        val footerFade = ObjectAnimator.ofFloat(binding.loadingFooterGroup, View.ALPHA, 1f, 0f).apply {
+            duration = 200L
+            interpolator = broadcastEase
+        }
+        val overlayFade = ObjectAnimator.ofFloat(binding.loadingOverlay, View.ALPHA, 1f, 0f).apply {
+            startDelay = 50L
+            duration = 270L
+            interpolator = broadcastEase
+        }
+
+        exitAnimator = AnimatorSet().apply {
+            playTogether(centerLift, centerFade, footerFade, overlayFade)
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    binding.loadingOverlay.visibility = View.GONE
+                    binding.loadingOverlay.alpha = 1f
+                    binding.loadingCenterGroup.translationY = 0f
+                    binding.loadingCenterGroup.alpha = 1f
+                    binding.loadingFooterGroup.alpha = 1f
+                    isDismissingLoading = false
+                }
+            })
+            start()
+        }
+    }
+
+    private fun showTopProgress(percent: Int) {
+        val bar = binding.topProgressBar
+        bar.animate().cancel()
+        if (bar.visibility != View.VISIBLE) {
+            bar.alpha = 1f
+            bar.progress = 0
+            bar.visibility = View.VISIBLE
+        }
+        val target = percent.coerceIn(0, 100) * 10
+        topProgressAnimator?.cancel()
+        if (!areAnimationsEnabled()) {
+            bar.progress = target
+            return
+        }
+        topProgressAnimator = ValueAnimator.ofInt(bar.progress, target).apply {
+            duration = 180L
+            interpolator = broadcastEase
+            addUpdateListener { anim ->
+                bar.progress = anim.animatedValue as Int
+            }
+            start()
+        }
+    }
+
+    private fun hideTopProgress(immediate: Boolean = false) {
+        val bar = binding.topProgressBar
+        if (bar.visibility != View.VISIBLE) return
+        topProgressAnimator?.cancel()
+        bar.animate().cancel()
+        if (immediate || !areAnimationsEnabled()) {
+            bar.visibility = View.GONE
+            bar.alpha = 1f
+            bar.progress = 0
+            return
+        }
+        topProgressAnimator = ValueAnimator.ofInt(bar.progress, PROGRESS_MAX).apply {
+            duration = 140L
+            interpolator = broadcastEase
+            addUpdateListener { anim ->
+                bar.progress = anim.animatedValue as Int
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    bar.animate()
+                        .alpha(0f)
+                        .setDuration(200L)
+                        .setInterpolator(broadcastEase)
+                        .withEndAction {
+                            bar.visibility = View.GONE
+                            bar.alpha = 1f
+                            bar.progress = 0
+                        }
+                        .start()
+                }
+            })
+            start()
+        }
     }
 
     private fun stopLoadingAnimation() {
-        startLightsRunning = false
-        mainHandler.removeCallbacks(startLightsRunnable)
-    }
-
-    private fun fadeOutLoadingOverlay() {
-        stopLoadingAnimation()
-        if (binding.loadingOverlay.visibility != View.VISIBLE) return
-        binding.loadingOverlay.animate()
-            .alpha(0f)
-            .setDuration(320L)
-            .withEndAction { binding.loadingOverlay.visibility = View.GONE }
-            .start()
+        mainHandler.removeCallbacks(slowLoadingRunnable)
+        mainHandler.removeCallbacks(dismissLoadingRunnable)
+        entranceAnimator?.cancel()
+        entranceAnimator = null
+        exitAnimator?.cancel()
+        exitAnimator = null
+        loadingProgressAnimator?.cancel()
+        loadingProgressAnimator = null
+        binding.loadingStatusText.animate().cancel()
+        binding.btnLoadingRetry.animate().cancel()
     }
 
     private fun hideLoadingOverlayImmediate() {
         stopLoadingAnimation()
+        isDismissingLoading = false
         binding.loadingOverlay.visibility = View.GONE
+        binding.loadingOverlay.alpha = 1f
+        binding.loadingCenterGroup.translationY = 0f
+        binding.loadingCenterGroup.alpha = 1f
+        resetLoadingViewTransforms()
     }
+
+    private fun areAnimationsEnabled(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ValueAnimator.areAnimatorsEnabled()
+        } else {
+            try {
+                Settings.Global.getFloat(
+                    contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f
+                ) > 0f
+            } catch (_: Exception) {
+                true
+            }
+        }
+    }
+
+    private fun dpToPx(dp: Float): Float = dp * resources.displayMetrics.density
 
     private fun exitFullscreenVideo() {
         if (customView == null) return
@@ -586,6 +1008,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         stopLoadingAnimation()
+        topProgressAnimator?.cancel()
+        topProgressAnimator = null
+        mainHandler.removeCallbacksAndMessages(null)
         networkMonitor.stop()
         persistCookies()
         binding.webView.apply {
@@ -593,5 +1018,11 @@ class MainActivity : AppCompatActivity() {
             destroy()
         }
         super.onDestroy()
+    }
+
+    companion object {
+        private const val PROGRESS_MAX = 1000
+        private const val MIN_SPLASH_DISPLAY_MS = 480L
+        private const val SLOW_LOADING_TIMEOUT_MS = 12_000L
     }
 }

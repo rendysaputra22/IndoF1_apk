@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.INDOF1" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:windowBackground">@color/indof1_bg</item>
-        <item name="android:statusBarColor">@color/indof1_bg</item>
-        <item name="android:navigationBarColor">@color/indof1_bg</item>
+        <item name="android:windowBackground">@color/indof1_bg_obsidian</item>
+        <item name="android:statusBarColor">@color/indof1_bg_obsidian</item>
+        <item name="android:navigationBarColor">@color/indof1_bg_obsidian</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="colorPrimary">@color/indof1_red</item>
         <item name="colorOnPrimary">@color/indof1_white</item>
-        <item name="colorSurface">@color/indof1_surface</item>
+        <item name="colorSurface">@color/indof1_surface_titanium</item>
+        <item name="colorOnSurface">@color/indof1_text_primary</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans_regular</item>
+        <item name="fontFamily">@font/plus_jakarta_sans_regular</item>
     </style>
 </resources>
